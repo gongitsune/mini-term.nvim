@@ -1,0 +1,26 @@
+default_install_hook_types = ["pre-commit", "commit-msg"]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "commitlint"
+name = "commitlint"
+entry = "commitlint --edit"
+language = "node"
+stages = ["commit-msg"]
+additional_dependencies = ["@commitlint/config-conventional", "@commitlint/cli"]
+
+[[repos.hooks]]
+id = "stylua"
+name = "stylua"
+entry = "stylua --check"
+language = "system"
+types = ["lua"]
+
+[[repos.hooks]]
+id = "selene"
+name = "selene"
+entry = "selene"
+language = "system"
+types = ["lua"]

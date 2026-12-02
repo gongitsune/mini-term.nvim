@@ -1,0 +1,6 @@
+[tools]
+"cargo:selene" = "latest"
+"npm:@commitlint/cli" = "latest"
+"npm:@commitlint/config-conventional" = "latest"
+prek = "latest"
+stylua = "latest"
