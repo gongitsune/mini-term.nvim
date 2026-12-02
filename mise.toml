@@ -4,3 +4,7 @@
 "npm:@commitlint/config-conventional" = "latest"
 prek = "latest"
 stylua = "latest"
+
+[tasks.test]
+description = "Run headless tests"
+run = "nvim --headless --clean -l tests/run.lua"
