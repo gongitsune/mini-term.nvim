@@ -1,23 +1,37 @@
 # mini-term.nvim
 
-[Snacks.terminal](https://github.com/folke/snacks.nvim) を参考にした、小さなフローティングターミナルプラグインです。
+[Snacks.terminal](https://github.com/folke/snacks.nvim) を参考にした小さなフローティングターミナルプラグインです。
 
 - フローティング / 分割（bottom・top・left・right）ウィンドウでターミナルをトグル
 - コマンド・cwd（`:lcd` も考慮）・env・count ごとに別々のターミナルを保持
-- プロセスが正常終了したら自動で閉じ、異常終了なら出力を残して通知。終了時に `:checktime` で外部変更を読み直す
+- プロセスが正常終了したら自動で閉じ、異常終了なら出力を残して通知。終了時に `:checktime` で外部での変更を読み直す
 - lazygit 連携
-  - lazygit で `e` を押すと、lazygit を**隠して**（プロセスは保持）今の Neovim でファイルを開く
+  - lazygit で `e` を押すと、lazygit を隠し（プロセスは残したまま）、今の Neovim でファイルを開く
   - カラースキームから lazygit のテーマを生成
-
-Neovim 0.10 以降が必要です（0.11 以降を推奨）。
 
 ## インストール
 
-[lazy.nvim](https://github.com/folke/lazy.nvim) の例:
+Neovim 0.10 以降が必要です（0.11 以降を推奨）。lazygit 連携を使う場合は lazygit も必要です。
+
+### vim.pack（Neovim 0.12 以降）
+
+```lua
+vim.pack.add({ "https://github.com/gongitsune/mini-term.nvim" })
+require("mini-term").setup()
+
+vim.keymap.set({ "n", "t" }, "<C-/>", function()
+  require("mini-term").toggle()
+end, { desc = "Toggle terminal" })
+vim.keymap.set("n", "<leader>gg", function()
+  require("mini-term").lazygit()
+end, { desc = "Lazygit" })
+```
+
+### lazy.nvim
 
 ```lua
 {
-  "g22307/mini-term.nvim",
+  "gongitsune/mini-term.nvim",
   opts = {},
   keys = {
     { "<C-/>", function() require("mini-term").toggle() end, mode = { "n", "t" }, desc = "Toggle terminal" },
@@ -68,7 +82,7 @@ mt.lazygit.open()                   -- トグルせず表示
 
 ## 設定
 
-デフォルト値:
+デフォルト値は次のとおりです。
 
 ```lua
 require("mini-term").setup({
@@ -118,19 +132,16 @@ require("mini-term").setup({
 
 ## lazygit 連携の仕組み
 
-1. lazygit 起動時に `stdpath("cache")/mini-term/lazygit-<pid>-<hash>.yml` を生成し（内容ごとに別ファイル、終了時に削除）、`LG_CONFIG_FILE` でユーザー自身の設定（`opts.env.LG_CONFIG_FILE` → `$LG_CONFIG_FILE` → `config.yml` の順に探す）の後ろに重ねます。ユーザー設定はそのまま有効です。
-2. 生成した設定では `os.edit` などを
-   `nvim --clean -l scripts/lazygit-edit.lua {{filename}} {{line}}` に置き換えます。
-3. このスクリプトはターミナル内で自動的に設定される `$NVIM` に RPC で接続し、
-   `require("mini-term.lazygit").edit(file, line, serial)` を呼びます。`serial` は各ターミナルの子プロセスに渡される
-   `$MINI_TERM_SERIAL` で、どの lazygit からの要求かを特定するのに使います。
+1. lazygit の起動時に `stdpath("cache")/mini-term/lazygit-<pid>-<hash>.yml` を生成し、`LG_CONFIG_FILE` でユーザー自身の設定の後ろに重ねます。生成するファイルは設定の内容ごとに分け、Neovim の終了時に削除します。ユーザー自身の設定は `opts.env.LG_CONFIG_FILE`、`$LG_CONFIG_FILE`、`config.yml` の順に探します。ユーザー設定はそのまま有効です。
+2. 生成した設定では `os.edit` などを `nvim --clean -l scripts/lazygit-edit.lua {{filename}} {{line}}` に置き換えます。
+3. このスクリプトはターミナル内で自動的に設定される `$NVIM` を使って親 Neovim に RPC で接続し、`require("mini-term.lazygit").edit(file, line, serial)` を呼びます。`serial` は各ターミナルの子プロセスに渡される `$MINI_TERM_SERIAL` で、どの lazygit からの要求かを特定するのに使います。
 4. 親 Neovim 側では lazygit のウィンドウを隠し、lazygit を開く前にいたウィンドウでファイルを開きます。
    使える通常ウィンドウがない場合や、`nohidden` で未保存のバッファを離れられない場合は分割して開きます。
    lazygit のプロセスは残るので、もう一度トグルすると同じ画面に戻れます。
 
-コミットメッセージの編集のように完了を待つ必要があるもの（`editAtLineAndWait`）は、lazygit のターミナル内で nvim を起動します。
+コミットメッセージの編集のように、編集の完了を待つ必要がある操作（`editAtLineAndWait`）では、lazygit のターミナル内で nvim を起動します。
 
-lazygit の作業ディレクトリは、現在のバッファが属する git リポジトリのルートです（取得できなければ cwd）。リポジトリごとに別の lazygit が保持されます。
+lazygit の作業ディレクトリは、現在のバッファが属する git リポジトリのルートです（ルートが見つからなければ cwd）。リポジトリごとに別の lazygit が保持されます。
 
 ## 開発
 
