@@ -17,6 +17,7 @@ name = "stylua"
 entry = "stylua --check"
 language = "system"
 types = ["lua"]
+stages = ["pre-commit"]
 
 [[repos.hooks]]
 id = "selene"
@@ -24,3 +25,4 @@ name = "selene"
 entry = "selene"
 language = "system"
 types = ["lua"]
+stages = ["pre-commit"]
